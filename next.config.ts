@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // The desk is private and always reads the live database.
+  cacheComponents: false,
+  serverExternalPackages: ["pg", "bcryptjs"],
   turbopack: {
     rules: {
       "*.css": {
