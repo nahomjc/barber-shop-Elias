@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function Phone({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#d5d5da] px-3 py-6 text-white sm:px-6 sm:py-10">
-      <div className="relative mx-auto flex min-h-[740px] w-full max-w-[400px] flex-col overflow-hidden rounded-[2.2rem] bg-[#111111] shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
+      <div className="relative mx-auto flex h-[min(860px,100dvh)] w-full max-w-[400px] flex-col overflow-hidden rounded-[2.2rem] bg-[#111111] shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
         {children}
       </div>
     </div>

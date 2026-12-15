@@ -48,7 +48,7 @@ export function BookingScreen({
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative h-52 bg-[#1a1a1a]">
         {photoUrl ? (
           <img src={photoUrl} alt="" className="h-full w-full object-cover" />
@@ -85,7 +85,7 @@ export function BookingScreen({
       </div>
 
       {tab === "booking" ? (
-        <div className="px-5 pt-5 pb-28">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-4">
           <div className="flex items-center justify-between">
             <p className="text-lg font-medium">{month}</p>
           </div>
@@ -107,7 +107,7 @@ export function BookingScreen({
             </select>
           </label>
           <p className="mt-4 text-xs tracking-[0.16em] text-white/40">DATE</p>
-          <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+          <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             {dates.map((day) => {
               const active = day.date === selected;
               return (
@@ -128,7 +128,7 @@ export function BookingScreen({
             })}
           </div>
           <p className="mt-4 text-xs tracking-[0.16em] text-white/40">TIME</p>
-          <div className="mt-2 flex gap-2 overflow-x-auto">
+          <div className="mt-2 flex gap-2 overflow-x-auto [scrollbar-width:none]">
             {slots.length === 0 ? <p className="text-sm text-white/50">No open times on this day.</p> : null}
             {slots.map((item) => (
               <button
@@ -169,7 +169,7 @@ export function BookingScreen({
       ) : null}
 
       {tab === "booking" && !done ? (
-        <div className="sticky bottom-0 mt-auto rounded-t-[1.6rem] bg-white px-4 pt-4 pb-4 text-black">
+        <div className="mt-auto rounded-t-[1.6rem] bg-white px-4 pt-4 pb-4 text-black">
           <div className="mb-3 flex items-center justify-between text-sm">
             <span>{selected ? formatLong(selected) : "Pick a day"}</span>
             <span className="font-medium">{slot?.range ?? "Pick a time"}</span>
