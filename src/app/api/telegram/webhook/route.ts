@@ -1,4 +1,4 @@
-import { createBot } from "@/bot";
+import { getBot } from "@/bot";
 
 export const maxDuration = 60;
 
@@ -12,6 +12,7 @@ export async function POST(request: Request) {
     return new Response("bot not configured", { status: 500 });
   }
   const update = await request.json();
-  await createBot().handleUpdate(update);
+  const bot = await getBot();
+  await bot.handleUpdate(update);
   return new Response("ok");
 }

@@ -16,3 +16,16 @@ export function createBot() {
   });
   return bot;
 }
+
+let starting: Promise<Bot<BotContext>> | null = null;
+
+export function getBot() {
+  if (!starting) {
+    const bot = createBot();
+    starting = bot.init().then(() => bot).catch((error) => {
+      starting = null;
+      throw error;
+    });
+  }
+  return starting;
+}
