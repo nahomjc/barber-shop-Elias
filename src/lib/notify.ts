@@ -85,7 +85,10 @@ export async function notifyCustomerBooking(
     kind === "confirmed"
       ? t(lang, "confirmed_customer", { when, services: servicesText, barber })
       : kind === "cancelled"
-        ? t(lang, "cancelled_by_shop", { when })
+        ? t(lang, "cancelled_by_shop", {
+            when,
+            reason: detail.booking.cancelledReason?.trim() || t(lang, "none"),
+          })
         : kind === "rescheduled"
           ? t(lang, "rescheduled_ok", { when, barber })
           : kind === "reminder"
@@ -112,6 +115,7 @@ export async function notifyAdmins(bookingId: string, kind: "new" | "cancelled" 
     style: styleLine(detail, lang),
     barber: detail.barber?.name ?? "—",
     when,
+    reason: detail.booking.cancelledReason?.trim() || "—",
     price: formatMoney(detail.booking.totalPrice, lang),
     duration: formatDuration(detail.booking.totalDurationMin, lang),
   };

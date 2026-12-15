@@ -18,7 +18,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <Card className="mb-6 p-4">
         <h2 className="mb-2 font-medium">Link Telegram</h2>
         <p className="text-sm text-muted-foreground">
-          In the bot, send <code>/admin {admin?.telegramLinkCode}</code>. New bookings, cancellations and reschedules are sent to linked admins.
+          Open Connect Telegram on the Users page, or send only <code>/admin {admin?.telegramLinkCode}</code> in a private chat. New bookings, cancellations and reschedules are sent to linked admins.
         </p>
         <p className="mt-2 text-sm">{admin?.telegramChatId ? "This account is linked." : "Not linked yet."}</p>
         <form action={regenerateLinkCode} className="mt-3">

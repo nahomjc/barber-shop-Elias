@@ -25,6 +25,7 @@ export type SessionData = {
   timePage?: number;
   slotIso?: string;
   rescheduleBookingId?: string;
+  declineBookingId?: string;
 };
 
 export function initialSession(): SessionData {
@@ -49,6 +50,7 @@ export function resetSession(session: SessionData) {
   session.timePage = 0;
   session.slotIso = undefined;
   session.rescheduleBookingId = undefined;
+  session.declineBookingId = undefined;
 }
 
 export const sessionStorage: StorageAdapter<SessionData> = {

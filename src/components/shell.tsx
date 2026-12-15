@@ -16,6 +16,7 @@ const links = [
   ["/closed-days", "Closed days"],
   ["/broadcasts", "Broadcasts"],
   ["/customers", "Customers"],
+  ["/users", "Users"],
   ["/reports", "Reports"],
   ["/qr", "QR code"],
   ["/settings", "Settings"],

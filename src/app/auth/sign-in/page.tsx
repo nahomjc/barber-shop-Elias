@@ -1,12 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { Button, Card, inputClass, labelClass } from "@/components/ui";
 import { signInAction } from "@/server/auth-actions";
 
 export default function SignInPage() {
-  const [error, setError] = useState<string | null>(null);
+  return (
+    <Suspense>
+      <SignInForm />
+    </Suspense>
+  );
+}
+
+function SignInForm() {
+  const params = useSearchParams();
+  const [error, setError] = useState<string | null>(
+    params.get("error") === "not-admin" ? "This account is not an admin yet. Ask a staff member to grant access from Users." : null,
+  );
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4">

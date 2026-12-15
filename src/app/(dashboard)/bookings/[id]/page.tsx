@@ -68,6 +68,7 @@ export default async function BookingDetailPage({
           {formatMoney(detail.booking.totalPrice, "en")} · {detail.booking.totalDurationMin} min · pay at the shop
         </p>
         {detail.booking.notes ? <p>Notes: {detail.booking.notes}</p> : null}
+        {detail.booking.cancelledReason ? <p>Decline reason: {detail.booking.cancelledReason}</p> : null}
       </Card>
       {open ? (
         <div className="mb-6 flex flex-wrap gap-2">
@@ -89,13 +90,32 @@ export default async function BookingDetailPage({
               No-show
             </Button>
           </form>
-          <form action={cancelBooking}>
+        </div>
+      ) : null}
+      {open ? (
+        <Card className="mb-6 p-4">
+          <h2 className="mb-1 font-medium">Decline booking</h2>
+          <p className="mb-3 text-sm text-muted-foreground">
+            The customer receives this reason on Telegram.
+          </p>
+          <form action={cancelBooking} className="space-y-3">
             <input type="hidden" name="id" value={detail.booking.id} />
+            <label className="block">
+              <span className={labelClass}>Reason</span>
+              <textarea
+                className="min-h-24 w-full rounded-2xl border border-border bg-[#161616] px-4 py-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
+                name="reason"
+                required
+                maxLength={300}
+                rows={3}
+                placeholder="We are fully booked at that time."
+              />
+            </label>
             <Button type="submit" variant="destructive">
-              Cancel
+              Decline and notify
             </Button>
           </form>
-        </div>
+        </Card>
       ) : null}
       {open ? (
         <Card className="p-4">

@@ -10,11 +10,16 @@ function clip(text: string): string {
 }
 
 export function languageKeyboard() {
-  return new InlineKeyboard().text("አማርኛ", "ln:am").text("English", "ln:en");
+  return new InlineKeyboard().text("🇪🇹 አማርኛ", "ln:am").text("🇬🇧 English", "ln:en");
 }
 
 export function phoneKeyboard(lang: Lang) {
-  return new Keyboard().requestContact(t(lang, "share_phone_button")).resized().oneTime();
+  return new Keyboard()
+    .requestContact(t(lang, "share_phone_button"))
+    .row()
+    .text(t(lang, "cancel"))
+    .resized()
+    .oneTime();
 }
 
 export function serviceKeyboard(
@@ -32,7 +37,8 @@ export function serviceKeyboard(
       )
       .row();
   }
-  keyboard.text(t(lang, "continue"), "svc:go");
+  keyboard.text(t(lang, "continue"), "svc:go").row();
+  keyboard.text(t(lang, "cancel"), "go:no");
   return keyboard;
 }
 
@@ -44,16 +50,18 @@ export function styleKeyboard(
   for (const style of styles) {
     keyboard.text(clip(lang === "am" ? style.nameAm : style.nameEn), `st:${style.id}`).row();
   }
-  keyboard.text(t(lang, "no_preference"), "st:none");
+  keyboard.text(t(lang, "no_preference"), "st:none").row();
+  keyboard.text(t(lang, "cancel"), "go:no");
   return keyboard;
 }
 
 export function barberKeyboard(barbers: { id: string; name: string }[], lang: Lang) {
   const keyboard = new InlineKeyboard();
   for (const barber of barbers) {
-    keyboard.text(clip(barber.name), `br:${barber.id}`).row();
+    keyboard.text(clip(`💈 ${barber.name}`), `br:${barber.id}`).row();
   }
-  keyboard.text(t(lang, "any_barber"), "br:any");
+  keyboard.text(t(lang, "any_barber"), "br:any").row();
+  keyboard.text(t(lang, "cancel"), "go:no");
   return keyboard;
 }
 
@@ -63,11 +71,12 @@ export function dayKeyboard(dates: string[], lang: Lang, timezone: string) {
     const zoned = DateTime.fromISO(iso, { zone: timezone });
     const label =
       lang === "am"
-        ? `${amharicWeekday(zoned.weekday % 7)} ${zoned.day}`
-        : zoned.toFormat("ccc d LLL");
+        ? `📅 ${amharicWeekday(zoned.weekday % 7)} ${zoned.day}`
+        : `📅 ${zoned.toFormat("ccc d LLL")}`;
     keyboard.text(label, `dy:${iso}`);
     if (index % 2 === 1) keyboard.row();
   });
+  keyboard.row().text(t(lang, "cancel"), "go:no");
   return keyboard;
 }
 
@@ -81,7 +90,12 @@ export function timeKeyboard(isos: string[], page: number, lang: Lang, timezone:
   });
   if (page > 0) keyboard.text(t(lang, "page_prev"), `pg:${page - 1}`);
   if ((page + 1) * pageSize < isos.length) keyboard.text(t(lang, "page_next"), `pg:${page + 1}`);
+  keyboard.row().text(t(lang, "cancel"), "go:no");
   return keyboard;
+}
+
+export function declineReasonKeyboard() {
+  return new InlineKeyboard().text(t("en", "cancel"), "dc:stop");
 }
 
 export function confirmKeyboard(lang: Lang) {

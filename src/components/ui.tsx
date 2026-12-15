@@ -57,10 +57,12 @@ export function Notice({ code }: { code?: string }) {
     cancelled ||
     {
       saved: "Saved.",
+      declined: "Declined. The customer received your reason on Telegram.",
       invalid: "Check the form and try again.",
       "in-use": "This is used by existing bookings. Turn it off instead of deleting it.",
       image: "Choose a JPG, PNG or WebP image under 5 MB.",
       r2: "Image storage is not configured. Add the R2 environment variables.",
+      own: "You can't remove your own admin access.",
       conflict: "That time was just taken. Pick another.",
       unavailable: "That time is not available.",
       sent: "Broadcast finished. Sent and failed counts are below.",

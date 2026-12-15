@@ -7,6 +7,7 @@ import {
   barberKeyboard,
   bookingKeyboard,
   confirmKeyboard,
+  declineReasonKeyboard,
   dayKeyboard,
   languageKeyboard,
   phoneKeyboard,
@@ -48,6 +49,15 @@ async function shopOrWarn(ctx: BotContext, lang: Lang) {
     return null;
   }
   return shop;
+}
+
+async function linkAdminCode(ctx: BotContext, code: string) {
+  if (!ctx.chat) return false;
+  const [admin] = await db.select().from(admins).where(eq(admins.telegramLinkCode, code)).limit(1);
+  if (!admin || !admin.isActive) return false;
+  await db.update(admins).set({ telegramChatId: ctx.chat.id }).where(eq(admins.id, admin.id));
+  await ctx.reply(t("en", "admin_linked"));
+  return true;
 }
 
 async function findCustomer(telegramId: number) {
@@ -260,6 +270,8 @@ function rememberServices(session: SessionData, serviceIds: string[], barberId: 
 
 export function registerHandlers(bot: Bot<BotContext>) {
   bot.command("start", async (ctx) => {
+    const payload = ctx.match?.toString().trim() ?? "";
+    if (payload && (await linkAdminCode(ctx, payload))) return;
     if (!ctx.from) return;
     resetSession(ctx.session);
     const customer = await findCustomer(ctx.from.id);
@@ -290,18 +302,16 @@ export function registerHandlers(bot: Bot<BotContext>) {
   });
 
   bot.command("admin", async (ctx) => {
-    const code = ctx.match?.trim();
-    if (!code || !ctx.chat) {
+    const code = ctx.match?.toString().trim() ?? "";
+    if (!code || !(await linkAdminCode(ctx, code))) {
       await ctx.reply(t("en", "admin_bad_code"));
-      return;
     }
-    const [admin] = await db.select().from(admins).where(eq(admins.telegramLinkCode, code)).limit(1);
-    if (!admin || !admin.isActive) {
-      await ctx.reply(t("en", "admin_bad_code"));
-      return;
-    }
-    await db.update(admins).set({ telegramChatId: ctx.chat.id }).where(eq(admins.id, admin.id));
-    await ctx.reply(t("en", "admin_linked"));
+  });
+
+  bot.command("cancel", async (ctx) => {
+    const customer = ctx.from ? await findCustomer(ctx.from.id) : null;
+    resetSession(ctx.session);
+    await ctx.reply(t(langOf(customer?.language), "flow_cancelled"), { reply_markup: { remove_keyboard: true } });
   });
 
   bot.command("mybookings", async (ctx) => {
@@ -386,6 +396,13 @@ export function registerHandlers(bot: Bot<BotContext>) {
     const shop = await getShop();
     const customer = await findCustomer(ctx.from.id);
     const lang = langOf(customer?.language);
+
+    if (data === "dc:stop") {
+      ctx.session.declineBookingId = undefined;
+      await ack(ctx);
+      await ctx.reply(t("en", "flow_cancelled"));
+      return;
+    }
 
     if (data.startsWith("ad:")) {
       await handleAdminCallback(ctx, data);
@@ -620,6 +637,19 @@ export function registerHandlers(bot: Bot<BotContext>) {
   });
 
   bot.on("message:text", async (ctx) => {
+    const text = ctx.message.text.trim();
+    const adminCode = text.match(/(?:^|\s)\/admin(?:@[A-Za-z0-9_]+)?\s+([A-Za-z0-9]+)/i)?.[1];
+    if (adminCode) {
+      if (!(await linkAdminCode(ctx, adminCode))) await ctx.reply(t("en", "admin_bad_code"));
+      return;
+    }
+    if (text === t("en", "cancel") || text === t("am", "cancel")) {
+      const customer = ctx.from ? await findCustomer(ctx.from.id) : null;
+      resetSession(ctx.session);
+      await ctx.reply(t(langOf(customer?.language), "flow_cancelled"), { reply_markup: { remove_keyboard: true } });
+      return;
+    }
+    if (await completeDecline(ctx, text)) return;
     const customer = ctx.from ? await findCustomer(ctx.from.id) : null;
     await ctx.reply(t(langOf(customer?.language), "use_buttons"));
   });
@@ -649,16 +679,52 @@ async function handleAdminCallback(ctx: BotContext, data: string) {
     return;
   }
   if (action === "no") {
-    const result = await setBookingStatus({
-      bookingId: detail.booking.id,
-      toStatus: "cancelled",
-      actor: "admin:telegram",
-      reason: "admin",
-    });
-    await ack(ctx, result.ok ? t("en", "admin_updated") : t("en", "admin_already"));
-    if (result.ok) {
-      await notifyCustomerBooking(detail.booking.id, "cancelled");
-      await notifyAdmins(detail.booking.id, "cancelled");
+    if (!["pending", "confirmed"].includes(detail.booking.status)) {
+      await ack(ctx, t("en", "admin_already"));
+      return;
     }
+    const admin = ctx.chat ? await linkedAdmin(ctx.chat.id) : null;
+    if (!admin) {
+      await ack(ctx, t("en", "admin_bad_code"));
+      return;
+    }
+    ctx.session.declineBookingId = detail.booking.id;
+    await ack(ctx);
+    await ctx.reply(t("en", "admin_ask_reason"), { reply_markup: declineReasonKeyboard() });
   }
+}
+
+async function linkedAdmin(chatId: number) {
+  const [admin] = await db.select().from(admins).where(eq(admins.telegramChatId, chatId)).limit(1);
+  return admin?.isActive ? admin : null;
+}
+
+async function completeDecline(ctx: BotContext, text: string) {
+  const bookingId = ctx.session.declineBookingId;
+  if (!bookingId || !ctx.chat) return false;
+  const admin = await linkedAdmin(ctx.chat.id);
+  if (!admin) {
+    ctx.session.declineBookingId = undefined;
+    return false;
+  }
+  const reason = text.trim();
+  if (!reason || reason.length > 300) {
+    await ctx.reply(t("en", "admin_ask_reason"));
+    return true;
+  }
+  const result = await setBookingStatus({
+    bookingId,
+    toStatus: "cancelled",
+    actor: `admin:${admin.id}`,
+    reason,
+  });
+  ctx.session.declineBookingId = undefined;
+  if (!result.ok) {
+    await ctx.reply(t("en", "admin_already"));
+    return true;
+  }
+  const sent = await notifyCustomerBooking(bookingId, "cancelled");
+  await notifyAdmins(bookingId, "cancelled");
+  await ctx.reply(t("en", sent ? "admin_declined" : "admin_declined_offline"));
+  return true;
 }

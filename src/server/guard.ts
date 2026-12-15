@@ -12,13 +12,16 @@ export async function requireAdmin() {
 
   const email = user.email.toLowerCase();
   const [existing] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
-  if (existing) {
-    if (!existing.isActive) redirect("/auth/sign-in");
-    return staff(existing);
-  }
+  if (existing?.isActive) return staff(existing);
 
   const [shop] = await db.select().from(shops).limit(1);
-  if (!shop) redirect("/auth/sign-in");
+  const [anyStaff] = shop
+    ? await db.select({ id: admins.id }).from(admins).where(eq(admins.shopId, shop.id)).limit(1)
+    : [];
+  if (!shop || anyStaff) {
+    await auth.signOut();
+    redirect("/auth/sign-in?error=not-admin");
+  }
 
   try {
     const [created] = await db

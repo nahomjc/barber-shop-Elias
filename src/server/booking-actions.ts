@@ -13,7 +13,7 @@ function go(path: string, notice: string): never {
   redirect(`${path}?notice=${encodeURIComponent(notice)}`);
 }
 
-async function changeStatus(formData: FormData, toStatus: "confirmed" | "cancelled" | "done" | "no_show") {
+async function changeStatus(formData: FormData, toStatus: "confirmed" | "done" | "no_show") {
   const admin = await requireAdmin();
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) go("/bookings", "invalid");
@@ -21,14 +21,10 @@ async function changeStatus(formData: FormData, toStatus: "confirmed" | "cancell
     bookingId: id.data,
     toStatus,
     actor: actorFor(admin.id),
-    reason: toStatus === "cancelled" ? "admin" : null,
+    reason: null,
   });
   if (!result.ok) go(`/bookings/${id.data}`, "unavailable");
   if (toStatus === "confirmed") await notifyCustomerBooking(id.data, "confirmed");
-  if (toStatus === "cancelled") {
-    await notifyCustomerBooking(id.data, "cancelled");
-    await notifyAdmins(id.data, "cancelled");
-  }
   go(`/bookings/${id.data}`, "saved");
 }
 
@@ -37,7 +33,21 @@ export async function confirmBooking(formData: FormData) {
 }
 
 export async function cancelBooking(formData: FormData) {
-  await changeStatus(formData, "cancelled");
+  const admin = await requireAdmin();
+  const id = z.uuid().safeParse(formData.get("id"));
+  const reason = z.string().trim().min(1).max(300).safeParse(formData.get("reason"));
+  if (!id.success) go("/bookings", "invalid");
+  if (!reason.success) go(`/bookings/${id.data}`, "invalid");
+  const result = await setBookingStatus({
+    bookingId: id.data,
+    toStatus: "cancelled",
+    actor: actorFor(admin.id),
+    reason: reason.data,
+  });
+  if (!result.ok) go(`/bookings/${id.data}`, "unavailable");
+  const sent = await notifyCustomerBooking(id.data, "cancelled");
+  await notifyAdmins(id.data, "cancelled");
+  go(`/bookings/${id.data}`, sent ? "declined" : "saved");
 }
 
 export async function completeBooking(formData: FormData) {
